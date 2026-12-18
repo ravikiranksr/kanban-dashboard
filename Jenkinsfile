@@ -81,7 +81,7 @@ pipeline {
 
                     CONFIG="$NGINX_CONFIG"
 
-                    ACTIVE_PORT=$(awk '/server 127\.0\.0\.1:/ {
+                    ACTIVE_PORT=$(awk '/server 127[.]0[.]0[.]1:/ {
                         sub(/.*:/, "")
                         sub(/;.*/, "")
                         print
