@@ -39,7 +39,7 @@ pipeline {
             steps {
                 sh '''
                     docker build \
-                      -t "$IMAGE_NAME:$BUILD_NUMBER" \
+                      -t "$IMAGE_NAME:$BUILD_TAG" \
                       -t "$IMAGE_NAME:latest" .
                 '''
             }
@@ -57,7 +57,7 @@ pipeline {
                         echo "$DOCKER_TOKEN" | docker login \
                           -u "$DOCKER_USER" --password-stdin
 
-                        docker push "$IMAGE_NAME:$BUILD_NUMBER"
+                        docker push "$IMAGE_NAME:$BUILD_TAG"
                         docker push "$IMAGE_NAME:latest"
                         docker logout
                     '''
@@ -83,11 +83,11 @@ pipeline {
                         ssh -i "$SSH_KEY" \
                           -o StrictHostKeyChecking=yes \
                           "$SSH_USER@$APP_HOST" \
-                          "IMAGE_NAME='$IMAGE_NAME' BUILD_NUMBER='$BUILD_NUMBER' APP_CONTAINER='$APP_CONTAINER' NGINX_CONFIG='$NGINX_CONFIG' NGINX_LINK='$NGINX_LINK' bash -s" <<'REMOTE'
+                          "IMAGE_NAME='$IMAGE_NAME' IMAGE_TAG='$BUILD_TAG' APP_CONTAINER='$APP_CONTAINER' NGINX_CONFIG='$NGINX_CONFIG' NGINX_LINK='$NGINX_LINK' bash -s" <<'REMOTE'
 
                     set -euo pipefail
 
-                    IMAGE="$IMAGE_NAME:$BUILD_NUMBER"
+                    IMAGE="$IMAGE_NAME:$IMAGE_TAG"
                     CANDIDATE="kanban-candidate"
                     ROLLBACK="${APP_CONTAINER}-rollback"
                     CONFIG="$NGINX_CONFIG"

@@ -37,7 +37,7 @@ pipeline {
             steps {
                 sh '''
                     docker build \
-                      -t $IMAGE_NAME:$BUILD_NUMBER \
+                      -t $IMAGE_NAME:$BUILD_TAG \
                       -t $IMAGE_NAME:latest .
                 '''
             }
@@ -55,7 +55,7 @@ pipeline {
                         echo "$DOCKER_TOKEN" | docker login \
                           -u "$DOCKER_USER" --password-stdin
 
-                        docker push $IMAGE_NAME:$BUILD_NUMBER
+                        docker push $IMAGE_NAME:$BUILD_TAG
                         docker push $IMAGE_NAME:latest
                         docker logout
                     '''
@@ -76,10 +76,11 @@ pipeline {
                         ssh -i "$SSH_KEY" \
                           -o StrictHostKeyChecking=yes \
                           "$SSH_USER@$APP_HOST" \
-                          "IMAGE_NAME='$IMAGE_NAME' BUILD_NUMBER='$BUILD_NUMBER' NGINX_CONFIG='$NGINX_CONFIG' bash -s" <<'REMOTE'
+                          "IMAGE_NAME='$IMAGE_NAME' IMAGE_TAG='$BUILD_TAG' NGINX_CONFIG='$NGINX_CONFIG' bash -s" <<'REMOTE'
                     set -euo pipefail
 
                     CONFIG="$NGINX_CONFIG"
+                    IMAGE="$IMAGE_NAME:$IMAGE_TAG"
 
                     ACTIVE_PORT=$(awk '/server 127[.]0[.]0[.]1:/ {
                         sub(/.*:/, "")
@@ -111,7 +112,7 @@ pipeline {
                     echo "Current active slot: $ACTIVE_SLOT"
                     echo "Deploying to inactive slot: $TARGET_SLOT"
 
-                    docker pull "$IMAGE_NAME:$BUILD_NUMBER"
+                    docker pull "$IMAGE"
 
                     docker rm -f "$TARGET_CONTAINER" || true
 
@@ -121,7 +122,7 @@ pipeline {
                         --memory=512m \
                         --cpus=0.50 \
                         -p "127.0.0.1:$TARGET_PORT:8080" \
-                        "$IMAGE_NAME:$BUILD_NUMBER"
+                        "$IMAGE"
 
                     HEALTHY=false
 
