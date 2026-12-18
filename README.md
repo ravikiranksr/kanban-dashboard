@@ -971,3 +971,6 @@ Potential improvements for a production-grade CI/CD architecture:
 ---
 
 *This project was implemented as a hands-on DevOps exercise to demonstrate CI/CD automation, Docker containerization, Jenkins pipeline configuration, and application deployment on AWS EC2.*
+
+## CI/CD Webhook Test
+GitHub push automatically triggers the Jenkins pipeline.
