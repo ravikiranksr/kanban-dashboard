@@ -80,6 +80,8 @@ pipeline {
                            docker run -d \
                              --name $APP_CONTAINER \
                              --restart unless-stopped \
+                             --memory=512m \
+                             --cpus=0.50 \
                              -p 8080:8080 \
                              $IMAGE_NAME:$BUILD_NUMBER
 
