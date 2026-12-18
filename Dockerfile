@@ -21,6 +21,11 @@ RUN npm run build
 # ==========================================
 FROM nginxinc/nginx-unprivileged:alpine
 
+USER root
+RUN apk upgrade --no-cache
+
+USER 101:101
+
 # Copy production build files
 COPY --from=build --chown=101:101 /app/dist/ /usr/share/nginx/html/
 
