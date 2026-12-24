@@ -1433,5 +1433,4 @@ Potential improvements for a production-grade DevOps architecture:
 **Author:** Project implementation by the repository owner.
 
 **GitHub:** https://github.com/ravikiranksr
-#GitHub Webhook Automatic Deployment Test
 *This project was implemented as a hands-on DevOps exercise to demonstrate CI/CD automation, Docker containerization, Jenkins pipelines, deployment strategies, security practices, and application hosting on AWS EC2.*
