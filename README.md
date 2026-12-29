@@ -188,31 +188,31 @@ https://hub.docker.com/r/ravikiranksr/kanban-dashboard
 ```text
 kanban-dashboard/
 │
-├── src/
-├── public/
-│
-├── Dockerfile
-├── .dockerignore
-├── nginx.conf
-│
-├── Jenkinsfile
-├── Jenkinsfile.bluegreen
-│
 ├── deploy/
 │   ├── nginx-standard.conf
 │   └── nginx-bluegreen.conf
-│
 ├── evidence/
-│   └── security/
-│
-├── package.json
-├── package-lock.json
-├── index.html
-├── vite.config.ts
-├── tsconfig.json
-├── eslint.config.js
+│   └── Evidence_Deploy a React Application Using Docker and Jenkins on AWS.pptx
+├── public/
+├── scripts/
+├── src/
+├── .dockerignore
+├── .gitignore
+├── Dockerfile
+├── Jenkinsfile.bluegreen
+├── Jenkinsfile.standard
 ├── README.md
-│
+├── eslint.config.js
+├── index.html
+├── nginx.conf
+├── package-lock.json
+├── package.json
+├── postcss.config.js
+├── tailwind.config.js
+├── tsconfig.app.json
+├── tsconfig.json
+├── tsconfig.node.json
+├── vite.config.ts
 └── ...
 ```
 
@@ -337,9 +337,10 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 The `.dockerignore` file excludes unnecessary files from the Docker build context.
 
 ```text
-node_modules/
-dist/
-.git/
+node_modules
+dist
+.git
+.gitignore
 .env
 .env.*
 !.env.example
@@ -347,6 +348,10 @@ dist/
 *.key
 *.log
 npm-debug.log*
+Dockerfile*
+docker-compose*
+README.md
+evidence
 ```
 
 ### Manual Docker Build
@@ -360,14 +365,14 @@ docker build -t kanban-dashboard:test .
 ```bash
 docker run -d \
   --name kanban-test \
-  -p 127.0.0.1:18080:8080 \
+  -p 127.0.0.1:8080:8080 \
   kanban-dashboard:test
 ```
 
 Test the container:
 
 ```bash
-curl -I http://localhost:18080
+curl -I http://localhost:8080
 ```
 
 Check health:
