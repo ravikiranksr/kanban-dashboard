@@ -188,11 +188,14 @@ https://hub.docker.com/r/ravikiranksr/kanban-dashboard
 ```text
 kanban-dashboard/
 │
-├── deploy/
-│   ├── nginx-standard.conf
-│   └── nginx-bluegreen.conf
-├── evidence/
+├── Evidence/
+│   ├── #1_Bluegreen_Pipeline_Console_Output.txt
+│   ├── #2_Bluegreen_Pipeline_Console_Output.txt
+│   ├── #2_Standard_Pipeline_Console_Output.txt
 │   └── Evidence_Deploy a React Application Using Docker and Jenkins on AWS.pptx
+├── deploy/
+│   ├── nginx-bluegreen.conf
+│   └── nginx-standard.conf
 ├── public/
 ├── scripts/
 ├── src/
@@ -299,35 +302,46 @@ The application uses a multi-stage Docker build.
 ### Dockerfile
 
 ```dockerfile
+# ==========================================
+# Stage 1: Build React application
+# ==========================================
 FROM node:22-alpine AS build
 
 WORKDIR /app
 
+# Install dependencies
 COPY package*.json ./
-
 RUN npm ci
 
+# Copy application source
 COPY . .
 
+# Build production application
 RUN npm run build
 
-
+# ==========================================
+# Stage 2: Production runtime
+# ==========================================
 FROM nginxinc/nginx-unprivileged:alpine
 
 USER root
-
 RUN apk upgrade --no-cache
 
 USER 101:101
 
+# Copy production build files
 COPY --from=build --chown=101:101 /app/dist/ /usr/share/nginx/html/
 
+# Copy Nginx configuration
 COPY --chown=101:101 nginx.conf /etc/nginx/conf.d/default.conf
 
+# Run as non-root user
 USER 101:101
 
+# Application port
 EXPOSE 8080
 
+# Container health check
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
 ```
@@ -351,22 +365,22 @@ npm-debug.log*
 Dockerfile*
 docker-compose*
 README.md
-evidence
+Evidence
 ```
 
 ### Manual Docker Build
 
 ```bash
-docker build -t kanban-dashboard:test .
+docker build -t kanban-dashboard:v1 .
 ```
 
 ### Manual Docker Run
 
 ```bash
 docker run -d \
-  --name kanban-test \
-  -p 127.0.0.1:8080:8080 \
-  kanban-dashboard:test
+  --name kanban-app \
+  -p 8080:8080 \
+  kanban-dashboard:v1
 ```
 
 Test the container:
@@ -382,9 +396,7 @@ docker ps
 ```
 
 ```bash
-docker inspect \
-  --format='{{.State.Health.Status}}' \
-  kanban-test
+docker inspect --format='{{.State.Health.Status}}' kanban-app
 ```
 
 ## 8. Docker Hub Configuration
@@ -400,13 +412,17 @@ The Jenkins pipelines build and publish unique image tags.
 ### Standard Pipeline Image Example
 
 ```text
-ravikiranksr/kanban-dashboard:jenkins-kanban-dashboard-pipeline-11
+ravikiranksr/kanban-dashboard:jenkins-kanban-dashboard-standard_pipeline-2
 ```
 
 ### Blue-Green Pipeline Image Example
 
 ```text
 ravikiranksr/kanban-dashboard:jenkins-kanban-dashboard-bluegreen-1
+```
+
+```text
+ravikiranksr/kanban-dashboard:jenkins-kanban-dashboard-bluegreen-2
 ```
 
 The pipelines also update the `latest` tag.
@@ -485,7 +501,7 @@ Configuration:
 | SCM | Git |
 | Repository | https://github.com/ravikiranksr/kanban-dashboard.git |
 | Branch | */main |
-| Script Path | Jenkinsfile |
+| Script Path | Jenkinsfile.standard |
 | Lightweight Checkout | Enabled |
 | GitHub Hook Trigger | Enabled |
 
@@ -517,7 +533,7 @@ The Blue-Green job is executed manually.
 The Standard pipeline is maintained in:
 
 ```text
-Jenkinsfile
+Jenkinsfile.standard
 ```
 
 ### Standard Deployment Architecture
@@ -771,7 +787,7 @@ http://<JENKINS_PUBLIC_IP>:8080/github-webhook/
 
 | Jenkins Job | GitHub Webhook |
 |---|---|
-| kanban-dashboard-pipeline | Enabled |
+| kanban-dashboard-standard_pipeline | Enabled |
 | kanban-dashboard-bluegreen | Disabled |
 
 Only the Standard pipeline automatically triggers from the configured webhook.
@@ -783,14 +799,14 @@ The Blue-Green pipeline is manually triggered.
 A README-only commit was pushed to GitHub:
 
 ```text
-Commit: 716ccb6
+Commit: 7d1627e496dc53024abac2e574d4e347724b8cd7
 ```
 
 This automatically triggered:
 
 ```text
 Jenkins Job: kanban-dashboard-pipeline
-Build: #11
+Build: #2
 Result: SUCCESS
 ```
 
@@ -804,29 +820,31 @@ The following deployments were successfully verified.
 
 | Deployment | Jenkins Job | Build | Result |
 |---|---|---:|---|
-| Standard Deployment | kanban-dashboard-pipeline | #10 | SUCCESS |
+| Automatic Webhook Deployment | kanban-dashboard-stanard_pipeline | #2 | SUCCESS |
 | Blue-Green Deployment | kanban-dashboard-bluegreen | #1 | SUCCESS |
-| Automatic Webhook Deployment | kanban-dashboard-pipeline | #11 | SUCCESS |
+| Blue-Green Deployment | kanban-dashboard-bluegreen | #2 | SUCCESS |
 
-### Standard Deployment: Build #10
+
+### GitHub Webhook Deployment: Build #2
 
 Image:
 
 ```text
-ravikiranksr/kanban-dashboard:jenkins-kanban-dashboard-pipeline-10
+ravikiranksr/kanban-dashboard:jenkins-kanban-dashboard-standard_pipeline-2
 ```
 
-Verified pipeline output:
+Verified production state after Build #2:
+
+| Container | Image Tag | Status | Host Port |
+|---|---|---|---:|
+| kanban-container | jenkins-kanban-dashboard-standard_pipeline-2 | healthy | 8080 |
+| kanban-blue | jenkins-kanban-dashboard-bluegreen-1 | healthy | 8081 |
+| kanban-green | jenkins-kanban-dashboard-bluegreen-2 | healthy | 8082 |
+
+Active Nginx upstream:
 
 ```text
-Candidate is healthy.
-Production container is healthy.
-nginx config test successful.
-
-STANDARD DEPLOYMENT SUCCESSFUL
-
-Application health: OK
-Finished: SUCCESS
+127.0.0.1:8080
 ```
 
 ### Blue-Green Deployment: Build #1
@@ -850,26 +868,25 @@ Application health: OK
 Finished: SUCCESS
 ```
 
-### GitHub Webhook Deployment: Build #11
+### Blue-Green Deployment: Build #2
 
 Image:
 
 ```text
-ravikiranksr/kanban-dashboard:jenkins-kanban-dashboard-pipeline-11
+ravikiranksr/kanban-dashboard:jenkins-kanban-dashboard-bluegreen-2
 ```
 
-Verified production state after Build #11:
-
-| Container | Image Tag | Status | Host Port |
-|---|---|---|---:|
-| kanban-container | jenkins-kanban-dashboard-pipeline-11 | healthy | 8080 |
-| kanban-blue | jenkins-kanban-dashboard-bluegreen-1 | healthy | 8081 |
-| kanban-green | 9 | healthy | 8082 |
-
-Active Nginx upstream:
+Verified pipeline output:
 
 ```text
-127.0.0.1:8080
+BLUE-GREEN DEPLOYMENT SUCCESSFUL
+
+Previous active slot: Blue
+New active slot: Green
+Active port: 8082
+Application health: OK
+
+Finished: SUCCESS
 ```
 
 ### Application Verification Commands
@@ -925,7 +942,7 @@ The same security group was used on both instances for the implementation and te
 
 This is the actual configuration and should not be confused with the recommended architecture below.
 
-### 15.2 Recommended DevOps Method: Separate Security Groups
+### 15.2 Recommended DevOps Method: Separate Security Groups (below SG's migrated safely) 
 
 For a better production architecture, create two separate security groups.
 
@@ -1056,32 +1073,33 @@ A Trivy scan was performed against the production image.
 
 ```bash
 trivy image \
-  --scanners vuln \
+  --scanners vuln,secret,misconfig \
   --severity HIGH,CRITICAL \
   --format table \
-  ravikiranksr/kanban-dashboard:9
+  ravikiranksr/kanban-dashboard:1
 ```
 
 Save the report:
 
 ```bash
-mkdir -p ~/kanban-dashboard/evidence/security
+mkdir -p ~/kanban-dashboard/Evidence/security
 
 trivy image \
-  --scanners vuln \
+  --scanners vuln,secret,misconfig \
   --severity HIGH,CRITICAL \
   --format table \
-  --output ~/kanban-dashboard/evidence/security/trivy-kanban-9.txt \
-  ravikiranksr/kanban-dashboard:9
+  --output ~/kanban-dashboard/Evidence/security/trivy-kanban-1.txt \
+  ravikiranksr/kanban-dashboard:1
 ```
 
 Verified result:
 
 ```text
-Target: ravikiranksr/kanban-dashboard:9
+Target: ravikiranksr/kanban-dashboard:1
 OS: Alpine 3.24.2
-
 HIGH and CRITICAL OS vulnerability findings: 0
+Secrets: -
+Misconfigurations: -
 ```
 
 This result applies to the reported OS image scan. It does not prove that every application or dependency vulnerability is absent.
